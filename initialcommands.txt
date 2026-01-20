@@ -1,0 +1,220 @@
+PS C:\Users\Valentine> npm create vite@latest wordsofv
+
+> npx
+> create-vite wordsofv
+
+|
+o  Select a framework:
+|  React
+|
+o  Select a variant:
+|  TypeScript
+|
+o  Use rolldown-vite (Experimental)?:
+|  No
+|
+o  Install with npm and start now?
+|  Yes
+|
+o  Scaffolding project in C:\Users\Valentine\wordsofv...
+|
+o  Installing dependencies with npm...
+
+added 176 packages, and audited 177 packages in 1m
+
+45 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+|
+o  Starting dev server...
+
+> wordsofv@0.0.0 dev
+> vite
+
+
+  VITE v7.3.1  ready in 498 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: use --host to expose
+  ➜  press h + enter to show help
+PS C:\Users\Valentine> ^C
+PS C:\Users\Valentine> cd wordsofv
+PS C:\Users\Valentine\wordsofv> npm install tailwindcss @tailwindcss/vite
+
+added 13 packages, and audited 190 packages in 11s
+
+48 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+PS C:\Users\Valentine\wordsofv> zed .
+PS C:\Users\Valentine\wordsofv> npm install firebase react-router-dom uuid
+
+added 85 packages, and audited 275 packages in 2m
+
+52 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+PS C:\Users\Valentine\wordsofv> npm install lodash
+
+added 1 package, and audited 276 packages in 5s
+
+52 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+PS C:\Users\Valentine\wordsofv> npm install -D @types/lodash @types/uuid
+
+added 2 packages, and audited 278 packages in 3s
+
+52 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+PS C:\Users\Valentine\wordsofv> firebase init
+
+     ######## #### ########  ######## ########     ###     ######  ########
+     ##        ##  ##     ## ##       ##     ##  ##   ##  ##       ##
+     ######    ##  ########  ######   ########  #########  ######  ######
+     ##        ##  ##    ##  ##       ##     ## ##     ##       ## ##
+     ##       #### ##     ## ######## ########  ##     ##  ######  ########
+
+You're about to initialize a Firebase project in this directory:
+
+  C:\Users\Valentine\wordsofv
+
+√ Are you ready to proceed? Yes
+√ Which Firebase features do you want to set up for this directory? Press Space to select features, then
+Enter to confirm your choices. Functions: Configure a Cloud Functions directory and its files, Hosting:
+Configure files for Firebase Hosting and (optionally) set up GitHub Action deploys, Emulators: Set up local
+emulators for Firebase products, Realtime Database: Configure a security rules file for Realtime Database
+and (optionally) provision default instance
+
+=== Project Setup
+
+First, let's associate this project directory with a Firebase project.
+You can create multiple project aliases by running firebase use --add,
+but for now we'll just set up a default project.
+
+√ Please select an option: Create a new project
+i  If you want to create a project in a Google Cloud organization or folder, please use "firebase projects:create" instead, and return to this command when you've created the project.
+√ Please specify a unique project id (warning: cannot be modified afterward) [6-30 characters]:
+ wordsofvserver
+√ What would you like to call your project? (defaults to your project ID) Words of V
+√ Creating Google Cloud Platform project
+√ Adding Firebase resources to Google Cloud Platform project
+
+=== Your Firebase project is ready! ===
+
+Project information:
+   - Project ID: wordsofvserver
+   - Project Name: Words of V
+
+Firebase console is available at
+https://console.firebase.google.com/project/wordsofvserver/overview
+√ What language would you like to use to write Cloud Functions? TypeScript
+√ Do you want to use ESLint to catch probable bugs and enforce style? Yes
++  Wrote functions/package.json
++  Wrote functions/.eslintrc.js
++  Wrote functions/tsconfig.dev.jsonebase will be created in your project
++  Wrote functions/tsconfig.json
++  Wrote functions/src/index.ts
++  Wrote functions/.gitignoreom/docs/functions/organize-functions for
+√ Do you want to install dependencies with npm now? Yes
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: undefined,eploy.
+npm warn EBADENGINE   required: { node: '22' },
+npm warn EBADENGINE   current: { node: 'v24.5.0', npm: '11.7.0' }Use arrow keys)
+npm warn EBADENGINE }
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
+npm warn deprecated glob@7.2.3: Glob versions prior to v9 are no longer supported
+npm warn deprecated glob@7.2.3: Glob versions prior to v9 are no longer supported
+npm warn deprecated @humanwhocodes/config-array@0.13.0: Use @eslint/config-array instead
+npm warn deprecated @humanwhocodes/object-schema@2.0.3: Use @eslint/object-schema instead
+npm warn deprecated eslint@8.57.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+
+added 693 packages, and audited 694 packages in 2m
+
+163 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+=== Hosting Setup
+
+Your public directory is the folder (relative to your project directory) that
+will contain Hosting assets to be uploaded with firebase deploy. If you
+have a build process for your assets, use your build's output directory.
+
+√ What do you want to use as your public directory? dist
+√ Configure as a single-page app (rewrite all urls to /index.html)? Yes
+√ Set up automatic builds and deploys with GitHub? No
++  Wrote dist/index.html
+
+=== Emulators Setup
+√ Which Firebase emulators do you want to set up? Press Space to select emulators, then Enter to confirm your choices. Functions Emulator, Database
+Emulator, Hosting Emulator
+√ Which port do you want to use for the functions emulator? 5001
+√ Which port do you want to use for the database emulator? 9000
+√ Which port do you want to use for the hosting emulator? 5000
+√ Would you like to enable the Emulator UI? Yes
+√ Which port do you want to use for the Emulator UI (leave empty to use any available port)?
+√ Would you like to download the emulators now? Yes
+i  database: downloading firebase-database-emulator-v4.11.2.jar...
+Progress: ===============================================================================================================================> (100% of 35MB)
+i  ui: downloading ui-v1.15.0.zip...
+
+=== Database Setup
+
+Firebase Realtime Database Security Rules allow you to define how your data should be
+structured and when your data can be read from and written to.
+
+Progress: ================================================================================================================================> (100% of 4MB)
+√ What file should be used for Realtime Database Security Rules? database.rules.json
+i  database: ensuring required API firebasedatabase.googleapis.com is enabled...
+!  database: missing required API firebasedatabase.googleapis.com. Enabling now...
+
+√ It seems like you haven’t initialized Realtime Database in your project yet. Do you want to set it up? Yes
+√ Please choose the location for your default Realtime Database instance: europe-west1
+√ Creating your default Realtime Database instance: wordsofvserver-default-rtdb
+i  Downloaded the existing Realtime Database Security Rules of database wordsofvserver-default-rtdb from the Firebase console
++  Wrote database.rules.json
+Future modifications to database.rules.json will update Realtime Database Security Rules when you run
+firebase deploy.
+
++  Wrote configuration info to firebase.json
++  Wrote project information to .firebaserc
+
++  Firebase initialization complete!
+PS C:\Users\Valentine\wordsofv> cd functions
+PS C:\Users\Valentine\wordsofv\functions> npm install wordlist-english lodash
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: undefined,
+npm warn EBADENGINE   required: { node: '22' },
+npm warn EBADENGINE   current: { node: 'v24.5.0', npm: '11.7.0' }
+npm warn EBADENGINE }
+
+added 1 package, and audited 695 packages in 3s
+
+163 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+PS C:\Users\Valentine\wordsofv\functions> npm install -D @types/lodash
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: undefined,
+npm warn EBADENGINE   required: { node: '22' },
+npm warn EBADENGINE   current: { node: 'v24.5.0', npm: '11.7.0' }
+npm warn EBADENGINE }
+
+up to date, audited 695 packages in 2s
+
+163 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+PS C:\Users\Valentine\wordsofv\functions> cd ..
+PS C:\Users\Valentine\wordsofv>
