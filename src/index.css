@@ -1,1 +1,51 @@
 @import "tailwindcss";
+
+/* Custom animations */
+@keyframes pop {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+
+.animate-pop {
+  animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+/* Shake animation for wrong answers */
+@keyframes shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  10%, 30%, 50%, 70%, 90% {
+    transform: translateX(-4px);
+  }
+  20%, 40%, 60%, 80% {
+    transform: translateX(4px);
+  }
+}
+
+.animate-shake {
+  animation: shake 0.5s ease-in-out;
+}
+
+/* Success flash animation */
+@keyframes flash-success {
+  0% {
+    background-color: rgba(34, 197, 94, 0.8);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.animate-flash-success {
+  animation: flash-success 0.5s ease-out;
+}
