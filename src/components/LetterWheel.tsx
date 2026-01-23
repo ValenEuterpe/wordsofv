@@ -20,15 +20,24 @@ interface LetterWheelProps {
   onWordSubmit: (word: string) => void;
   /** Callback as letters are selected (for live preview) */
   onSelectionChange?: (word: string) => void;
+  /** Callback with selected indices for real-time sync */
+  onSelectionIndicesChange?: (indices: number[]) => void;
   /** Size of the wheel in pixels (default: 200) */
   size?: number;
+  /** Whether the wheel is disabled (not the player's turn) */
+  disabled?: boolean;
+  /** Opponent's currently selected letter indices (for live preview) */
+  opponentSelection?: number[];
 }
 
 export default function LetterWheel({
   letters,
   onWordSubmit,
   onSelectionChange,
+  onSelectionIndicesChange,
   size = 200,
+  disabled = false,
+  opponentSelection = [],
 }: LetterWheelProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [nodes, setNodes] = useState<LetterNode[]>([]);
@@ -70,7 +79,7 @@ export default function LetterWheel({
   // Find node at given position (with hit radius)
   const findNodeAt = useCallback(
     (x: number, y: number): LetterNode | null => {
-      const hitRadius = size * 0.12; // Hit area radius
+      const hitRadius = size * 0.15; // Hit area radius (increased for better touch)
       return (
         nodes.find((n) => {
           const dx = n.x - x;
@@ -92,15 +101,19 @@ export default function LetterWheel({
     });
   }, []);
 
-  // Update parent with current word
+  // Update parent with current word and indices
   useEffect(() => {
     const word = selection.map((n) => n.char).join('');
     onSelectionChange?.(word);
-  }, [selection, onSelectionChange]);
+    // Also broadcast indices for real-time sync
+    const indices = selection.map((n) => n.index);
+    onSelectionIndicesChange?.(indices);
+  }, [selection, onSelectionChange, onSelectionIndicesChange]);
 
   // Handle pointer down
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
+      if (disabled) return; // Don't allow interaction when disabled
       e.preventDefault();
       const point = getRelativePoint(e.clientX, e.clientY);
       if (!point) return;
@@ -112,7 +125,7 @@ export default function LetterWheel({
         setCursorPos(point);
       }
     },
-    [getRelativePoint, findNodeAt]
+    [getRelativePoint, findNodeAt, disabled]
   );
 
   // Handle pointer move
@@ -173,8 +186,28 @@ export default function LetterWheel({
     return path;
   };
 
-  const nodeSize = size * 0.18;
-  const fontSize = size * 0.08;
+  // Generate SVG path for opponent's selection
+  const generateOpponentPath = (): string => {
+    if (opponentSelection.length === 0 || nodes.length === 0) return '';
+
+    // Map indices to node positions
+    const opponentNodes = opponentSelection
+      .map((idx) => nodes.find((n) => n.index === idx))
+      .filter((n): n is LetterNode => n !== undefined);
+
+    if (opponentNodes.length === 0) return '';
+
+    let path = `M ${opponentNodes[0].x} ${opponentNodes[0].y}`;
+
+    for (let i = 1; i < opponentNodes.length; i++) {
+      path += ` L ${opponentNodes[i].x} ${opponentNodes[i].y}`;
+    }
+
+    return path;
+  };
+
+  const nodeSize = size * 0.22; // Increased for better touch targets
+  const fontSize = size * 0.10; // Increased for better readability
 
   return (
     <div
@@ -199,6 +232,20 @@ export default function LetterWheel({
         height={size}
         style={{ zIndex: 5 }}
       >
+        {/* Opponent's selection path (purple) */}
+        {opponentSelection.length > 0 && (
+          <path
+            d={generateOpponentPath()}
+            stroke="#a855f7"
+            strokeWidth={size * 0.025}
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity={0.7}
+            strokeDasharray={`${size * 0.02} ${size * 0.01}`}
+          />
+        )}
+        {/* Local player's selection path (white) */}
         {selection.length > 0 && (
           <path
             d={generatePath()}
@@ -215,14 +262,20 @@ export default function LetterWheel({
       {/* Letter nodes */}
       {nodes.map((node) => {
         const isActive = selection.some((n) => n.index === node.index);
+        const isOpponentActive = opponentSelection.includes(node.index);
+        
+        // Determine styling: local selection (yellow) takes priority over opponent (purple)
+        let nodeClasses = 'bg-white text-indigo-900';
+        if (isActive) {
+          nodeClasses = 'bg-yellow-400 text-white scale-110';
+        } else if (isOpponentActive) {
+          nodeClasses = 'bg-purple-500 text-white scale-105 ring-2 ring-purple-300';
+        }
+        
         return (
           <div
             key={node.index}
-            className={`absolute rounded-full flex items-center justify-center font-bold shadow-lg transition-all duration-150 ${
-              isActive
-                ? 'bg-yellow-400 text-white scale-110'
-                : 'bg-white text-indigo-900'
-            }`}
+            className={`absolute rounded-full flex items-center justify-center font-bold shadow-lg transition-all duration-150 ${nodeClasses}`}
             style={{
               width: nodeSize,
               height: nodeSize,

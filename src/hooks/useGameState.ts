@@ -4,9 +4,11 @@
  * Provides local/opponent player identification and game state
  */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { gameRef, onValue, off } from '@/lib/firebase';
+import { generatePuzzle } from '@/services/puzzleService';
 import type { GameRoom, Player, Puzzle, TurnState } from '@/lib/types';
+import type { SupportedLanguage } from '@/i18n';
 
 /** Loading states for the game */
 export type GameLoadingState = 'loading' | 'ready' | 'not_found' | 'error';
@@ -27,67 +29,34 @@ export interface UseGameStateReturn {
   opponent: Player | null;
   /** Whether the local player is player1 */
   isPlayer1: boolean;
+  /** Whether this is a solo/practice mode game (no Firebase game) */
+  isSoloMode: boolean;
   /** Error message if any */
   error: string | null;
 }
-
-/** Test puzzle for development when no puzzle exists in DB */
-const TEST_PUZZLE: Puzzle = {
-  letters: ['W', 'O', 'R', 'D', 'S', 'V', 'E'],
-  slots: [
-    {
-      id: 'slot-1',
-      row: 0,
-      col: 0,
-      direction: 'horizontal',
-      length: 5,
-      word: 'WORDS',
-      filledLetters: '',
-      solved: false,
-      solvedBy: null,
-    },
-    {
-      id: 'slot-2',
-      row: 0,
-      col: 0,
-      direction: 'vertical',
-      length: 4,
-      word: 'WORD',
-      filledLetters: '',
-      solved: false,
-      solvedBy: null,
-    },
-    {
-      id: 'slot-3',
-      row: 2,
-      col: 2,
-      direction: 'horizontal',
-      length: 4,
-      word: 'REDO',
-      filledLetters: '',
-      solved: false,
-      solvedBy: null,
-    },
-  ],
-  gridSize: {
-    rows: 6,
-    cols: 6,
-  },
-};
 
 /**
  * Hook to subscribe to game state from Firebase
  * @param gameId - The game ID to subscribe to
  * @param playerId - The local player's ID
+ * @param language - The language for puzzle generation (solo mode)
  * @returns Game state and player information
  */
 export function useGameState(
   gameId: string | undefined,
-  playerId: string | null
+  playerId: string | null,
+  language: SupportedLanguage = 'en'
 ): UseGameStateReturn {
   const [loadingState, setLoadingState] = useState<GameLoadingState>('loading');
   const [game, setGame] = useState<GameRoom | null>(null);
   const [error, setError] = useState<string | null>(null);
+  
+  // Store generated puzzle for solo/offline mode (persists across re-renders)
+  const [soloPuzzle, setSoloPuzzle] = useState<Puzzle | null>(null);
+  // Track the language used for the generated puzzle
+  const generatedLanguageRef = useRef<SupportedLanguage | null>(null);
+  // Use a ref to track if puzzle was already generated (avoids stale closure issues)
+  const puzzleGeneratedRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (!gameId) {
@@ -98,6 +67,11 @@ export function useGameState(
 
     setLoadingState('loading');
     setError(null);
+    
+    // Reset puzzle generated flag when gameId or language changes
+    if (generatedLanguageRef.current !== language) {
+      puzzleGeneratedRef.current = false;
+    }
 
     const ref = gameRef(gameId);
 
@@ -105,8 +79,22 @@ export function useGameState(
       ref,
       (snapshot) => {
         if (!snapshot.exists()) {
-          // In development, allow testing without a real game
-          // Set to 'ready' so we can use the test puzzle
+          // No game in Firebase - generate a puzzle for solo/offline play
+          // Only regenerate if language changed or no puzzle exists yet
+          // Use ref to avoid stale closure issues
+          if (!puzzleGeneratedRef.current || generatedLanguageRef.current !== language) {
+            try {
+              const newPuzzle = generatePuzzle(language);
+              setSoloPuzzle(newPuzzle);
+              generatedLanguageRef.current = language;
+              puzzleGeneratedRef.current = true;
+            } catch (err) {
+              console.error('Failed to generate puzzle:', err);
+              setLoadingState('error');
+              setError('Failed to generate puzzle');
+              return;
+            }
+          }
           setLoadingState('ready');
           setGame(null);
           setError(null);
@@ -128,7 +116,7 @@ export function useGameState(
     return () => {
       off(ref);
     };
-  }, [gameId]);
+  }, [gameId, language]);
 
   // Derive player information
   const { localPlayer, opponent, isPlayer1 } = useMemo(() => {
@@ -156,16 +144,19 @@ export function useGameState(
     return { localPlayer: null, opponent: null, isPlayer1: false };
   }, [game, playerId]);
 
-  // Use test puzzle if no puzzle exists (for development)
+  // Use Firebase puzzle if available, otherwise use generated puzzle for solo mode
   const puzzle = useMemo(() => {
     if (game?.puzzle) {
       return game.puzzle;
     }
-    // Return test puzzle for development
-    return TEST_PUZZLE;
-  }, [game?.puzzle]);
+    // Return dynamically generated puzzle for solo/offline play
+    return soloPuzzle;
+  }, [game?.puzzle, soloPuzzle]);
 
   const turn = game?.turn ?? null;
+  
+  // Solo mode is when there's no Firebase game (game is null)
+  const isSoloMode = game === null && loadingState === 'ready';
 
   return {
     loadingState,
@@ -175,6 +166,7 @@ export function useGameState(
     localPlayer,
     opponent,
     isPlayer1,
+    isSoloMode,
     error,
   };
 }

@@ -6,6 +6,8 @@ This file provides guidance for AI agents and developers working on this codebas
 
 **Words of V** is a real-time 1v1 multiplayer word puzzle game (inspired by Words of Wonders). Players match from a queue, compete on a shared crossword grid, and swipe letters on a circular wheel to form words.
 
+**🎮 LIVE AT:** https://wordsofvserver.web.app
+
 - **Language**: TypeScript
 - **Frontend**: React 19 + Vite + Tailwind CSS 4
 - **Backend**: Firebase Realtime Database (Cloud Functions ready but not deployed)
@@ -45,6 +47,12 @@ npm run dev              # Start dev server (localhost:5173)
 npm run build            # Production build
 npm run lint             # ESLint check
 firebase emulators:start # Start Firebase emulators (optional)
+
+# Standard deployment workflow
+npm run build && firebase deploy --only hosting
+
+# Deploy database rules only
+firebase deploy --only database
 ```
 
 ## Code Conventions
@@ -88,25 +96,34 @@ Cloud Functions require Firebase Blaze plan. Puzzle generation runs client-side 
 
 ## Current State
 
-**Working:**
+**🚀 DEPLOYED & FULLY FUNCTIONAL:**
 - Full game UI with responsive layout
 - Letter wheel with swipe-to-select
 - Crossword grid with word placement
-- Matchmaking queue
-- Client-side puzzle generation
-- Word validation with animations
+- Matchmaking queue with "lower ID wins" race condition handling
+- Dictionary-based puzzle generation (43,000+ words)
+- Word validation with success/error animations
+- 15-second turn system with automatic switching
+- Score system (+1 correct word, +0.5 bonus word, -1 timeout)
+- Bonus word system (2+ letter dictionary words, shared tracking, +0.5 points)
+- Hint button (💡) - reveals random cell, costs 0.5 points, 3 per game, only on your turn
+- Live opponent wheel preview - see opponent's swipe path in purple on your wheel
+- Game end logic with winner/loser/draw screens
+- Opponent disconnect detection ("Your opponent left")
+- Game cleanup on exit/refresh
+- Solo/test mode at `/game/solo`
 
-**TODO:**
-1. Turn system (enforce 5-7 second turns)
-2. Score system (+1 correct, -1 timeout)
-3. Game end logic (winner screen)
-4. Real-time opponent sync testing
+**Future Enhancements (Optional):**
+1. Shuffle button for letter wheel
+2. Sound effects
+3. Difficulty levels
+4. Cloud Functions (requires Firebase Blaze plan)
 
 ## Known Issues
 
-- ESLint conflict in `functions/` folder (lint bypassed)
-- Turn timer displays but doesn't enforce gameplay
-- Cloud Functions not deployable without Blaze plan
+- ESLint conflict in `functions/` folder (lint bypassed for that folder)
+- Cloud Functions not deployable without Firebase Blaze plan
+- Large bundle size (~928KB) due to dictionary files - can be optimized with code splitting if needed
 
 ## Testing Multiplayer
 
@@ -151,7 +168,7 @@ The following sections contain the full project blueprint originally in CLAUDE.m
 ### Database Schema
 
 ```
-/queue/{tempId}
+/queue/{language}/{tempId}
   - tempId: string
   - joinedAt: number
 
@@ -160,9 +177,12 @@ The following sections contain the full project blueprint originally in CLAUDE.m
   - status: 'waiting' | 'active' | 'finished'
   - players: { player1: Player, player2: Player }
   - puzzle: { letters: string[], slots: GridSlot[], gridSize: {rows, cols} }
-  - turn: { turnNumber, startedAt, duration }
+  - turn: { turnNumber, startedAt, duration, currentPlayerId }
   - createdAt, startedAt, endedAt: number
   - winnerId: string | null
+  - usedBonusWords: string[]           # Shared list of claimed bonus words
+  - hintsUsed: { player1: number, player2: number }  # Hints used per player (max 3 each)
+  - selections/{playerId}: { selectedIndices: number[], updatedAt: number }  # Live wheel selection
 ```
 
 ### Workflows

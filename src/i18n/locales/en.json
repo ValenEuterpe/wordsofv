@@ -1,0 +1,80 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "cancel": "Cancel",
+    "goBack": "Go Back",
+    "backToHome": "Back to Home",
+    "playAgain": "Play Again",
+    "exit": "Exit"
+  },
+  "languages": {
+    "en": "English",
+    "ru": "Russian"
+  },
+  "home": {
+    "title": "Words of",
+    "titleHighlight": "V",
+    "tagline": "Real-time 1v1 word puzzle battles. Swipe letters, fill the grid, outscore your opponent!",
+    "playOnline": "Play Online",
+    "singlePlayer": "Single Player",
+    "playersOnline": "{{count}} player online",
+    "playersOnline_plural": "{{count}} players online",
+    "playersInLanguage": "{{count}} in {{language}}",
+    "features": {
+      "turnTime": "15 Second Turns",
+      "noLogin": "No Login Required",
+      "realtime": "Real-time Sync"
+    }
+  },
+  "queue": {
+    "joining": "Joining Queue...",
+    "joiningSubtitle": "Setting up your player",
+    "waiting": "Finding Opponent...",
+    "waitingSubtitle": "Waiting in the matchmaking queue",
+    "matched": "Match Found!",
+    "matchedSubtitle": "Redirecting to game...",
+    "error": "Something went wrong",
+    "errorSubtitle": "Please try again",
+    "failedToCreate": "Failed to create game. Please try again.",
+    "failedToJoin": "Failed to join queue. Please try again.",
+    "yourPlayerId": "Your Player ID",
+    "generating": "Generating..."
+  },
+  "game": {
+    "loadingGame": "Loading game...",
+    "gameNotFound": "Game not found",
+    "settingUp": "Setting Up Game...",
+    "settingUpSubtitle": "Generating puzzle and preparing the board",
+    "gameId": "Game ID",
+    "you": "You",
+    "opponent": "Opponent",
+    "yourTurn": "Your Turn!",
+    "theirTurn": "Their Turn",
+    "waitForTurn": "Wait for your turn",
+    "swipeToSpell": "Swipe to spell",
+    "correct": "✓ Correct!",
+    "tryAgain": "✗ Try again",
+    "bonus": "★ Bonus +0.5!",
+    "alreadyUsed": "Already used!",
+    "hint": "Hint",
+    "hintCost": "-0.5",
+    "generatingPuzzle": "Generating Puzzle...",
+    "generatingPuzzleSubtitle": "This may take a moment",
+    "loadingLetters": "Loading letters..."
+  },
+  "gameOver": {
+    "draw": "It's a Draw!",
+    "youWin": "You Win!",
+    "youLose": "You Lose",
+    "drawMessage": "Great match! You both played equally well.",
+    "winMessage": "Congratulations! You outsmarted your opponent!",
+    "loseMessage": "Better luck next time!",
+    "opponentLeft": "Your opponent has left the game!"
+  },
+  "singlePlayer": {
+    "title": "Single Player",
+    "practice": "Practice Mode",
+    "noOpponent": "No opponent - just practice!"
+  }
+}

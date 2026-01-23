@@ -73,6 +73,8 @@ export interface TurnState {
   startedAt: number;
   /** Turn duration in milliseconds (5000-7000ms) */
   duration: number;
+  /** tempId of the player whose turn it currently is */
+  currentPlayerId: string;
 }
 
 /**
@@ -101,6 +103,13 @@ export interface GameRoom {
   endedAt: number | null;
   /** Winner's tempId (null if draw or ongoing) */
   winnerId: string | null;
+  /** Bonus words already claimed by either player (shared list) */
+  usedBonusWords?: string[];
+  /** Hints used by each player in this game (max 3 each) */
+  hintsUsed?: {
+    player1: number;
+    player2: number;
+  };
 }
 
 /**
@@ -142,4 +151,15 @@ export interface SubmissionResult {
   error?: string;
   /** Points awarded/deducted */
   pointsDelta: number;
+}
+
+/**
+ * Real-time selection state for live opponent wheel preview
+ * Stored at /games/{gameId}/selections/{playerId}
+ */
+export interface SelectionState {
+  /** Indices of currently selected letters (order matters for path drawing) */
+  selectedIndices: number[];
+  /** Timestamp of last update (for ordering/staleness detection) */
+  updatedAt: number;
 }

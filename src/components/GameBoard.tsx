@@ -35,7 +35,7 @@ export default function GameBoard({
 }: GameBoardProps) {
   // Build a map of cells from the slots
   const cells = useMemo(() => {
-    const cellMap = new Map<string, Cell>();
+    const cellMap = new Map<string, Cell & { hinted?: boolean }>();
 
     slots.forEach((slot) => {
       for (let i = 0; i < slot.length; i++) {
@@ -45,6 +45,10 @@ export default function GameBoard({
 
         // Get the character for this position
         const char = slot.word[i] || '';
+        
+        // Check if this letter has been revealed by a hint
+        const filledChar = slot.filledLetters?.[i];
+        const isHinted = !slot.solved && !!filledChar && filledChar !== ' ';
 
         // If cell already exists (intersection), keep it but update solved status if this slot is solved
         const existing = cellMap.get(key);
@@ -55,6 +59,13 @@ export default function GameBoard({
               ...existing,
               solved: true,
               solvedBy: slot.solvedBy,
+              hinted: false,
+            });
+          } else if (isHinted && !existing.solved) {
+            // Update with hinted letter if not already solved
+            cellMap.set(key, {
+              ...existing,
+              hinted: true,
             });
           }
         } else {
@@ -65,6 +76,7 @@ export default function GameBoard({
             slotId: slot.id,
             solved: slot.solved,
             solvedBy: slot.solvedBy,
+            hinted: isHinted,
           });
         }
       }
@@ -130,6 +142,7 @@ export default function GameBoard({
           }
 
           const isSolvedByLocal = cell.solvedBy === localPlayerId;
+          const isHinted = (cell as Cell & { hinted?: boolean }).hinted;
 
           return (
             <div
@@ -145,13 +158,16 @@ export default function GameBoard({
                     ? isSolvedByLocal
                       ? 'bg-yellow-400 text-indigo-900 scale-105 shadow-lg shadow-yellow-400/30'
                       : 'bg-white text-indigo-900 scale-105 shadow-lg'
-                    : 'bg-white/15 border border-white/25 text-transparent'
+                    : isHinted
+                      ? 'bg-purple-400/50 text-white border border-purple-400 scale-100'
+                      : 'bg-white/15 border border-white/25 text-transparent'
                 }
                 ${cell.solved ? 'animate-pop' : ''}
+                ${isHinted ? 'animate-pulse' : ''}
               `}
               style={{ gridRow: row + 1, gridColumn: col + 1 }}
             >
-              {cell.solved ? cell.char : ''}
+              {cell.solved || isHinted ? cell.char : ''}
             </div>
           );
         })}

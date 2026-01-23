@@ -54,11 +54,14 @@ const db: Database = getDatabase(app);
  * Database reference helpers for common paths
  */
 
-/** Reference to the matchmaking queue: /queue */
+/** Reference to the matchmaking queue: /queue (all languages) */
 const queueRef = (): DatabaseReference => ref(db, 'queue');
 
-/** Reference to a specific queue entry: /queue/{tempId} */
-const queueEntryRef = (tempId: string): DatabaseReference => ref(db, `queue/${tempId}`);
+/** Reference to a language-specific queue: /queue/{language} */
+const queueByLanguageRef = (language: string): DatabaseReference => ref(db, `queue/${language}`);
+
+/** Reference to a specific queue entry: /queue/{language}/{tempId} */
+const queueEntryRef = (tempId: string, language: string = 'en'): DatabaseReference => ref(db, `queue/${language}/${tempId}`);
 
 /** Reference to all games: /games */
 const gamesRef = (): DatabaseReference => ref(db, 'games');
@@ -75,18 +78,23 @@ const gamePuzzleRef = (gameId: string): DatabaseReference => ref(db, `games/${ga
 /** Reference to a game's turn state: /games/{gameId}/turn */
 const gameTurnRef = (gameId: string): DatabaseReference => ref(db, `games/${gameId}/turn`);
 
+/** Reference to a player's selection state: /games/{gameId}/selections/{playerId} */
+const gameSelectionRef = (gameId: string, playerId: string): DatabaseReference => ref(db, `games/${gameId}/selections/${playerId}`);
+
 // Export Firebase instances
 export { app, db };
 
 // Export database reference helpers
 export {
   queueRef,
+  queueByLanguageRef,
   queueEntryRef,
   gamesRef,
   gameRef,
   gamePlayersRef,
   gamePuzzleRef,
   gameTurnRef,
+  gameSelectionRef,
 };
 
 // Re-export commonly used Firebase database functions

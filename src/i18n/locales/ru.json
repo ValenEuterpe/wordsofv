@@ -1,0 +1,80 @@
+{
+  "common": {
+    "loading": "Загрузка...",
+    "error": "Ошибка",
+    "cancel": "Отмена",
+    "goBack": "Назад",
+    "backToHome": "На главную",
+    "playAgain": "Играть снова",
+    "exit": "Выход"
+  },
+  "languages": {
+    "en": "Английский",
+    "ru": "Русский"
+  },
+  "home": {
+    "title": "Слова",
+    "titleHighlight": "V",
+    "tagline": "Словесные баталии 1 на 1 в реальном времени. Соединяйте буквы, заполняйте сетку, обыграйте соперника!",
+    "playOnline": "Играть онлайн",
+    "singlePlayer": "Одиночная игра",
+    "playersOnline": "{{count}} игрок онлайн",
+    "playersOnline_plural": "{{count}} игроков онлайн",
+    "playersInLanguage": "{{count}} на {{language}}",
+    "features": {
+      "turnTime": "15 секунд на ход",
+      "noLogin": "Без регистрации",
+      "realtime": "Синхронизация"
+    }
+  },
+  "queue": {
+    "joining": "Вход в очередь...",
+    "joiningSubtitle": "Настройка игрока",
+    "waiting": "Поиск соперника...",
+    "waitingSubtitle": "Ожидание в очереди",
+    "matched": "Соперник найден!",
+    "matchedSubtitle": "Переход в игру...",
+    "error": "Что-то пошло не так",
+    "errorSubtitle": "Попробуйте снова",
+    "failedToCreate": "Не удалось создать игру. Попробуйте снова.",
+    "failedToJoin": "Не удалось войти в очередь. Попробуйте снова.",
+    "yourPlayerId": "Ваш ID игрока",
+    "generating": "Создание..."
+  },
+  "game": {
+    "loadingGame": "Загрузка игры...",
+    "gameNotFound": "Игра не найдена",
+    "settingUp": "Подготовка игры...",
+    "settingUpSubtitle": "Генерация головоломки",
+    "gameId": "ID игры",
+    "you": "Вы",
+    "opponent": "Соперник",
+    "yourTurn": "Ваш ход!",
+    "theirTurn": "Ход соперника",
+    "waitForTurn": "Ждите своего хода",
+    "swipeToSpell": "Проведите, чтобы составить слово",
+    "correct": "✓ Верно!",
+    "tryAgain": "✗ Попробуйте ещё",
+    "bonus": "★ Бонус +0.5!",
+    "alreadyUsed": "Уже использовано!",
+    "hint": "Подсказка",
+    "hintCost": "-0.5",
+    "generatingPuzzle": "Генерация головоломки...",
+    "generatingPuzzleSubtitle": "Это займёт немного времени",
+    "loadingLetters": "Загрузка букв..."
+  },
+  "gameOver": {
+    "draw": "Ничья!",
+    "youWin": "Вы победили!",
+    "youLose": "Вы проиграли",
+    "drawMessage": "Отличная игра! Вы сыграли одинаково хорошо.",
+    "winMessage": "Поздравляем! Вы переиграли соперника!",
+    "loseMessage": "Повезёт в следующий раз!",
+    "opponentLeft": "Ваш соперник покинул игру!"
+  },
+  "singlePlayer": {
+    "title": "Одиночная игра",
+    "practice": "Режим практики",
+    "noOpponent": "Без соперника - просто практика!"
+  }
+}

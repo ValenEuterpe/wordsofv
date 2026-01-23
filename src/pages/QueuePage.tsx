@@ -9,10 +9,12 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { v4 as uuidv4 } from 'uuid';
 import { usePlayerId } from '@/hooks/usePlayerId';
+import { useLanguage } from '@/lib/LanguageContext';
 import {
-  queueRef,
+  queueByLanguageRef,
   queueEntryRef,
   gameRef,
   gamesRef,
@@ -27,6 +29,8 @@ import type { QueueEntry, GameRoom, Player } from '@/lib/types';
 type MatchStatus = 'joining' | 'waiting' | 'matched' | 'error';
 
 export default function QueuePage() {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
   const playerId = usePlayerId();
   const navigate = useNavigate();
   const [status, setStatus] = useState<MatchStatus>('joining');
@@ -52,22 +56,25 @@ export default function QueuePage() {
 
     const joinQueue = async () => {
       try {
-        // Add ourselves to the queue
+        // Add ourselves to the language-specific queue
         const entry: QueueEntry = {
           tempId: playerId,
           joinedAt: Date.now(),
         };
-        await set(queueEntryRef(playerId), entry);
+        await set(queueEntryRef(playerId, language), entry);
         
         if (!mountedRef.current) return;
         setStatus('waiting');
 
-        // Listen for changes to the queue
-        queueUnsubscribe = onValue(queueRef(), async (snapshot) => {
+        // Listen for changes to the language-specific queue
+        queueUnsubscribe = onValue(queueByLanguageRef(language), async (snapshot) => {
           if (!mountedRef.current || matchedRef.current) return;
 
           const queueData = snapshot.val() as Record<string, QueueEntry> | null;
           if (!queueData) return;
+
+          // Verify we are still in the queue (we might have been removed)
+          if (!queueData[playerId]) return;
 
           // Get all players in queue except ourselves
           const otherPlayers = Object.values(queueData).filter(
@@ -79,6 +86,9 @@ export default function QueuePage() {
           // Sort by joinedAt to get the earliest player (FIFO)
           otherPlayers.sort((a, b) => a.joinedAt - b.joinedAt);
           const opponent = otherPlayers[0];
+
+          // Double-check opponent is still in the queue data (not stale)
+          if (!queueData[opponent.tempId]) return;
 
           // Race condition prevention: Only the player with the lower ID creates the game
           // This is deterministic - given two IDs, the same one always "wins"
@@ -123,12 +133,14 @@ export default function QueuePage() {
               await set(gameRef(gameId), newGame);
 
               // Generate and save the puzzle (since we're the game creator)
-              await generateAndSavePuzzle(gameId);
+              // Player1 (us, the lower ID) starts first
+              // Pass language for correct dictionary
+              await generateAndSavePuzzle(gameId, playerId, language);
 
               // Remove both players from queue
               await Promise.all([
-                remove(queueEntryRef(playerId)),
-                remove(queueEntryRef(opponent.tempId)),
+                remove(queueEntryRef(playerId, language)),
+                remove(queueEntryRef(opponent.tempId, language)),
               ]);
 
               if (!mountedRef.current) return;
@@ -140,7 +152,7 @@ export default function QueuePage() {
               console.error('Error creating game:', err);
               matchedRef.current = false;
               if (mountedRef.current) {
-                setError('Failed to create game. Please try again.');
+                setError(t('queue.failedToCreate'));
                 setStatus('error');
               }
             }
@@ -155,11 +167,14 @@ export default function QueuePage() {
           const gamesData = snapshot.val() as Record<string, GameRoom> | null;
           if (!gamesData) return;
 
-          // Find a game where we're player1 or player2
+          // Find an ACTIVE game where we're player1 or player2
+          // Only navigate when status is 'active' (puzzle is ready)
+          // Ignore 'waiting' games (puzzle still being generated) and 'finished' games
           const ourGame = Object.values(gamesData).find(
             (game) =>
-              game.players.player1?.tempId === playerId ||
-              game.players.player2?.tempId === playerId
+              game.status === 'active' &&
+              (game.players.player1?.tempId === playerId ||
+               game.players.player2?.tempId === playerId)
           );
 
           if (ourGame) {
@@ -167,7 +182,7 @@ export default function QueuePage() {
             setStatus('matched');
             
             // Remove ourselves from queue (in case we're still there)
-            remove(queueEntryRef(playerId)).catch(() => {});
+            remove(queueEntryRef(playerId, language)).catch(() => {});
             
             // Navigate to game
             navigate(`/game/${ourGame.gameId}`);
@@ -177,7 +192,7 @@ export default function QueuePage() {
       } catch (err) {
         console.error('Error joining queue:', err);
         if (mountedRef.current) {
-          setError('Failed to join queue. Please try again.');
+          setError(t('queue.failedToJoin'));
           setStatus('error');
         }
       }
@@ -188,23 +203,23 @@ export default function QueuePage() {
     // Cleanup: Remove from queue when leaving the page
     return () => {
       if (queueUnsubscribe) {
-        off(queueRef());
+        off(queueByLanguageRef(language));
       }
       if (gamesUnsubscribe) {
         off(gamesRef());
       }
       // Only remove from queue if we haven't matched
       if (!matchedRef.current) {
-        remove(queueEntryRef(playerId)).catch(() => {});
+        remove(queueEntryRef(playerId, language)).catch(() => {});
       }
     };
-  }, [playerId, navigate]);
+  }, [playerId, navigate, language, t]);
 
   const statusMessages: Record<MatchStatus, { title: string; subtitle: string }> = {
-    joining: { title: 'Joining Queue...', subtitle: 'Setting up your player' },
-    waiting: { title: 'Finding Opponent...', subtitle: 'Waiting in the matchmaking queue' },
-    matched: { title: 'Match Found!', subtitle: 'Redirecting to game...' },
-    error: { title: 'Something went wrong', subtitle: error || 'Please try again' },
+    joining: { title: t('queue.joining'), subtitle: t('queue.joiningSubtitle') },
+    waiting: { title: t('queue.waiting'), subtitle: t('queue.waitingSubtitle') },
+    matched: { title: t('queue.matched'), subtitle: t('queue.matchedSubtitle') },
+    error: { title: t('queue.error'), subtitle: error || t('queue.errorSubtitle') },
   };
 
   const { title, subtitle } = statusMessages[status];
@@ -238,9 +253,9 @@ export default function QueuePage() {
         
         {/* Player Info */}
         <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 max-w-sm mx-auto">
-          <p className="text-sm text-purple-300 mb-2">Your Player ID</p>
+          <p className="text-sm text-purple-300 mb-2">{t('queue.yourPlayerId')}</p>
           <p className="text-white font-mono text-sm bg-black/20 rounded px-3 py-2 break-all">
-            {playerId ?? 'Generating...'}
+            {playerId ?? t('queue.generating')}
           </p>
         </div>
         
@@ -249,7 +264,7 @@ export default function QueuePage() {
           to="/"
           className="inline-block px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-medium rounded-full transition-colors duration-200"
         >
-          {status === 'error' ? 'Go Back' : 'Cancel'}
+          {status === 'error' ? t('common.goBack') : t('common.cancel')}
         </Link>
       </div>
     </div>
