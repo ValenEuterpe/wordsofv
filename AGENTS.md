@@ -104,14 +104,14 @@ Cloud Functions require Firebase Blaze plan. Puzzle generation runs client-side 
 - Dictionary-based puzzle generation (43,000+ words)
 - Word validation with success/error animations
 - 15-second turn system with automatic switching
-- Score system (+1 correct word, +0.5 bonus word, -1 timeout)
+- Score system (+1 correct word, +0.5 bonus word, -1 timeout) - multiplayer only
 - Bonus word system (2+ letter dictionary words, shared tracking, +0.5 points)
-- Hint button (💡) - reveals random cell, costs 0.5 points, 3 per game, only on your turn
+- Hint button (💡) - reveals random cell, costs 0.5 points in multiplayer, 3 per game
 - Live opponent wheel preview - see opponent's swipe path in purple on your wheel
 - Game end logic with winner/loser/draw screens
 - Opponent disconnect detection ("Your opponent left")
 - Game cleanup on exit/refresh
-- Solo/test mode at `/game/solo`
+- Solo/practice mode at `/game/solo` (no scoring, 3 free hints)
 
 **Future Enhancements (Optional):**
 1. Shuffle button for letter wheel

@@ -27,12 +27,14 @@
 - ✅ Language persists in localStorage
 
 ### Game Modes - Complete
-- ✅ **Multiplayer Mode**: Real-time 1v1 with 7-second turns
-- ✅ **Single Player Mode**: Practice without timer/opponent (`/game/solo`)
-- ✅ Solo mode hides timer and opponent score
-- ✅ Solo mode shows "Practice Mode" indicator
+- ✅ **Multiplayer Mode**: Real-time 1v1 with 7-second turns, full scoring
+- ✅ **Single Player Mode**: Practice mode at `/game/solo`
+  - No scoring (purely for practice)
+  - 3 free hints (no point cost)
+  - No timer display
+  - Shows "🎯 Practice" indicator
 
-### Scoring System - Complete
+### Scoring System - Complete (Multiplayer Only)
 - ✅ **+1 point** for puzzle words (words in the crossword)
 - ✅ **+0.5 bonus points** for valid dictionary words not in puzzle
 - ✅ Puzzle words: 3+ letters, Bonus words: 2+ letters
@@ -40,17 +42,18 @@
 - ✅ "Already used!" feedback when trying a bonus word claimed by opponent
 - ✅ Score display supports decimals (e.g., "2.5")
 - ✅ **-1 point** for timeout (minimum 0)
+- ✅ **-0.5 points** for using a hint
 - ✅ Local score tracking prevents stale closure issues
+- ✅ **Solo mode has no scoring** - practice only
 
 ### Hint System - Complete
 - ✅ **Hint button (💡)** next to the letter wheel
-- ✅ **Costs 0.5 points** per hint
 - ✅ **3 hints per game** per player (displayed as remaining count)
 - ✅ Reveals a **random empty cell** in an unsolved word
-- ✅ Only available **on your turn** (disabled otherwise)
-- ✅ Disabled when score < 0.5 or all hints used
 - ✅ Hinted letters shown in **purple with pulse animation**
-- ✅ Hints synced via Firebase (both players see revealed letters)
+- ✅ **Multiplayer**: Costs 0.5 points, only on your turn, disabled when score < 0.5
+- ✅ **Solo mode**: Hints are FREE (no point cost)
+- ✅ Hints synced via Firebase in multiplayer (both players see revealed letters)
 
 ### Live Opponent Wheel Preview - Complete
 - ✅ **Real-time swipe path** - see opponent's finger movement on your wheel
@@ -67,9 +70,9 @@
 
 ### Game End Logic - Complete
 - ✅ Detects when all words are solved
-- ✅ Determines winner by score comparison
+- ✅ Determines winner by score comparison (multiplayer)
 - ✅ Game Over screen with trophy 🏆 / sad face 😔 / handshake 🤝 (draw)
-- ✅ Solo mode shows celebration 🎉 and only player's score
+- ✅ Solo mode shows celebration 🎉 (no scores displayed)
 - ✅ "Play Again" and "Back to Home" buttons
 - ✅ Opponent disconnect detection
 
@@ -251,6 +254,18 @@ Currently, puzzle words and debug info are logged to browser console:
 
 **Solution:** Changed `MIN_WORD_LENGTH` from 4 to 3 in both `dictionaryService.ts` and `puzzleService.ts`. Seed word remains 5-8 letters (controlled by difficulty settings).
 
+### Solo Mode Simplified (January 2026)
+**Previous Issue:** Solo mode scoring had persistent bugs due to React state closure issues causing scores to reset after multiple word submissions.
+
+**Solution:** Removed scoring entirely from solo mode to simplify the experience:
+- **No scoring** - Solo mode is now purely for practice
+- **3 free hints** - Hints don't cost points in solo mode
+- **No timer display** - Timer runs in background but isn't shown
+- **Practice indicator** - Shows "🎯 Practice" instead of score display
+- **Clean game over** - Shows puzzle completion without score comparison
+
+**Already-solved words:** Fixed bug where re-typing a solved puzzle word would give bonus points. Now shows error feedback instead.
+
 ---
 
-*Last updated: January 2026 - Added hint system, live opponent wheel preview, shared bonus word tracking, 2-letter bonus words.*
+*Last updated: January 24, 2026 - Simplified solo mode by removing scoring. 3 free hints, no score tracking, practice-focused experience.*

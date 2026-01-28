@@ -51,8 +51,6 @@ export default function GamePage() {
   // Local turn state for test mode (when no Firebase game exists)
   const [localTurn, setLocalTurn] = useState<TurnState | null>(null);
   
-  // Local score state for test mode (when no Firebase game exists)
-  const [localScore, setLocalScore] = useState<number>(0);
   
   // Track multiplayer scores locally to avoid stale closure issues
   // These are synced from Firebase but used for optimistic updates
@@ -77,11 +75,12 @@ export default function GamePage() {
   // Opponent's current letter wheel selection (for live preview)
   const [opponentSelection, setOpponentSelection] = useState<number[]>([]);
   
-  // Use Firebase turn if available, otherwise use local turn for test mode
+  // Use Firebase turn if available, otherwise use local turn for solo mode
   const activeTurn = turn ?? localTurn;
 
   // Determine if it's the local player's turn
-  const isMyTurn = activeTurn?.currentPlayerId === playerId || (game === null && localTurn !== null);
+  // In solo mode (isSoloMode), it's always the player's turn
+  const isMyTurn = activeTurn?.currentPlayerId === playerId || (isSoloMode && localTurn !== null);
 
   // Get opponent's player ID for turn switching
   const opponentId = opponent?.tempId ?? null;
@@ -172,9 +171,9 @@ export default function GamePage() {
     }).catch(() => {});
   }, [game, gameId, playerId]);
 
-  // Initialize local turn for test mode (no Firebase game)
+  // Initialize local turn for solo mode (no Firebase game)
   useEffect(() => {
-    if (game === null && playerId && localTurn === null) {
+    if (isSoloMode && playerId && localTurn === null) {
       setLocalTurn({
         turnNumber: 1,
         startedAt: Date.now(),
@@ -182,7 +181,7 @@ export default function GamePage() {
         currentPlayerId: playerId,
       });
     }
-  }, [game, playerId, localTurn]);
+  }, [isSoloMode, playerId, localTurn]);
 
   /**
    * Switch to the next player's turn
@@ -257,14 +256,12 @@ export default function GamePage() {
         switchTurn(opponentId);
       }
       
-      // For test mode: reset turn when timer expires (no opponent to switch to)
-      if (remaining === 0 && game === null && playerId && timeoutHandledRef.current !== activeTurn.turnNumber) {
+      // For solo mode: reset turn when timer expires (no opponent to switch to)
+      // Note: In solo mode, timer is hidden and no penalty - just reset the turn
+      if (remaining === 0 && isSoloMode && playerId && timeoutHandledRef.current !== activeTurn.turnNumber) {
         timeoutHandledRef.current = activeTurn.turnNumber;
         
-        // Apply timeout penalty for test mode
-        setLocalScore(prev => Math.max(0, prev - 1));
-        
-        // Reset turn for test mode
+        // Reset turn for solo mode (no score penalty)
         setLocalTurn({
           turnNumber: activeTurn.turnNumber + 1,
           startedAt: Date.now(),
@@ -278,7 +275,7 @@ export default function GamePage() {
     const interval = setInterval(updateTimer, 100);
 
     return () => clearInterval(interval);
-  }, [activeTurn, isMyTurn, opponentId, switchTurn, game, playerId, localPlayerScore]);
+  }, [activeTurn, isMyTurn, opponentId, switchTurn, game, playerId, localPlayerScore, isSoloMode]);
 
   // Clear feedback after animation
   useEffect(() => {
@@ -356,8 +353,8 @@ export default function GamePage() {
   const handleWordSubmit = useCallback(async (word: string) => {
     if (word.length < 2 || !localSlots || !gameId || !playerId) return;
     
-    // Check if it's the player's turn (skip check in test mode when no game exists)
-    if (game && !isMyTurn) {
+    // Check if it's the player's turn (skip check in solo mode)
+    if (!isSoloMode && !isMyTurn) {
       setFeedback('error');
       setCurrentWord('');
       return;
@@ -393,8 +390,8 @@ export default function GamePage() {
       setFeedback('success');
       setCurrentWord('');
 
-      // Update Firebase (for real games)
-      if (game) {
+      // Update Firebase (for multiplayer games) or local state (for solo mode)
+      if (!isSoloMode && game) {
         try {
           const ref = gameRef(gameId);
           
@@ -421,15 +418,24 @@ export default function GamePage() {
         } catch (err) {
           console.error('Failed to update Firebase:', err);
         }
-      } else {
-        // Test mode: update local score
-        setLocalScore(prev => prev + 1);
       }
+      // Solo mode: no scoring, just visual feedback
       return;
     }
     
     // Word not in puzzle - check if it's a valid bonus word
     // Must be: valid dictionary word (2+ letters), can be made from letters, not already used as bonus
+    // Also check if this word was a puzzle word (already solved) - don't give bonus for re-typing solved words
+    const isPuzzleWord = localSlots.some(slot => slot.word.toUpperCase() === upperWord);
+    if (isPuzzleWord) {
+      // This is a puzzle word (already solved) - just highlight it on the grid, no bonus
+      console.log(`[WordSubmit] "${upperWord}" is a puzzle word (already solved) - highlighting only`);
+      // TODO: Could add visual highlight feedback here
+      setFeedback('error');
+      setCurrentWord('');
+      return;
+    }
+    
     const isInDictionary = isValidBonusWord(upperWord, language);
     const canMakeFromLetters = canMakeWord(upperWord, letters);
     const alreadyUsed = usedBonusWords.has(upperWord);
@@ -455,7 +461,7 @@ export default function GamePage() {
       setCurrentWord('');
       
       // Update score and shared bonus words list
-      if (game) {
+      if (!isSoloMode && game) {
         try {
           const ref = gameRef(gameId);
           const isLocalPlayer1 = game.players.player1?.tempId === playerId;
@@ -480,10 +486,8 @@ export default function GamePage() {
         } catch (err) {
           console.error('Failed to update Firebase:', err);
         }
-      } else {
-        // Test mode: update local score
-        setLocalScore(prev => prev + 0.5);
       }
+      // Solo mode: no scoring for bonus words, just visual feedback
       return;
     }
     
@@ -491,7 +495,7 @@ export default function GamePage() {
     console.log(`[WordSubmit] REJECTED - "${upperWord}" not in puzzle and not a valid bonus word`);
     setFeedback('error');
     setCurrentWord('');
-  }, [localSlots, gameId, playerId, game, isMyTurn, opponentId, switchTurn, puzzle?.letters, language, usedBonusWords, localPlayerScore]);
+  }, [localSlots, gameId, playerId, game, isMyTurn, opponentId, switchTurn, puzzle?.letters, language, usedBonusWords, localPlayerScore, isSoloMode]);
 
   // Handle selection change (live preview)
   const handleSelectionChange = useCallback((word: string) => {
@@ -502,10 +506,12 @@ export default function GamePage() {
   const handleHint = useCallback(async () => {
     if (!localSlots || !playerId) return;
     
-    // Check if player can use hint (max 3 per game, must be their turn, must have enough points)
-    const currentScore = game ? localPlayerScore : localScore;
-    if (hintsUsedCount >= 3 || currentScore < 0.5) return;
-    if (game && !isMyTurn) return;
+    // Check if player can use hint (max 3 per game, must be their turn)
+    // Solo mode: hints are free (no score cost)
+    // Multiplayer: hints cost 0.5 points
+    if (hintsUsedCount >= 3) return;
+    if (!isSoloMode && !isMyTurn) return;
+    if (!isSoloMode && localPlayerScore < 0.5) return;
     
     // Find all empty cells across all unsolved words
     const emptyCells: { slotIndex: number; letterIndex: number; letter: string }[] = [];
@@ -558,7 +564,7 @@ export default function GamePage() {
     setHintsUsedCount(prev => prev + 1);
     
     // Deduct 0.5 points
-    if (game && gameId) {
+    if (!isSoloMode && game && gameId) {
       try {
         const ref = gameRef(gameId);
         const isLocalPlayer1 = game.players.player1?.tempId === playerId;
@@ -578,11 +584,9 @@ export default function GamePage() {
       } catch (err) {
         console.error('Failed to update hint:', err);
       }
-    } else {
-      // Test mode: update local score
-      setLocalScore(prev => Math.max(0, prev - 0.5));
     }
-  }, [localSlots, playerId, game, gameId, isMyTurn, hintsUsedCount, localPlayerScore, localScore]);
+    // Solo mode: hints are free, no score deduction
+  }, [localSlots, playerId, game, gameId, isMyTurn, hintsUsedCount, localPlayerScore, isSoloMode]);
 
   // Broadcast selection indices to Firebase for opponent to see
   const handleSelectionIndicesChange = useCallback((indices: number[]) => {
@@ -721,8 +725,8 @@ export default function GamePage() {
 
   // Use local tracked scores for display (avoids stale closure issues)
   // For multiplayer: use localPlayerScore which is synced from Firebase and updated optimistically
-  // For solo mode: use localScore
-  const playerScore = game ? localPlayerScore : localScore;
+  // Solo mode: no scoring
+  const playerScore = localPlayerScore;
   const opponentScore = game ? localOpponentScore : 0;
   const letters = puzzle?.letters ?? [];
   const isWaitingForPuzzle = !localSlots || !localGridSize;
@@ -763,16 +767,15 @@ export default function GamePage() {
             </p>
           </div>
           
-          {/* Final Scores */}
-          <div className="flex justify-center gap-8">
-            <div className="text-center">
-              <p className="text-purple-300 text-sm mb-2">{t('game.you')}</p>
-              <div className="rounded-xl px-6 py-4 bg-yellow-400/30 ring-2 ring-yellow-400">
-                <p className="text-4xl font-bold text-white">{Number.isInteger(playerScore) ? playerScore : playerScore.toFixed(1)}</p>
+          {/* Final Scores - Only show in multiplayer */}
+          {!isSoloMode && (
+            <div className="flex justify-center gap-8">
+              <div className="text-center">
+                <p className="text-purple-300 text-sm mb-2">{t('game.you')}</p>
+                <div className="rounded-xl px-6 py-4 bg-yellow-400/30 ring-2 ring-yellow-400">
+                  <p className="text-4xl font-bold text-white">{Number.isInteger(playerScore) ? playerScore : playerScore.toFixed(1)}</p>
+                </div>
               </div>
-            </div>
-            {/* Only show opponent score in multiplayer */}
-            {!isSoloMode && (
               <div className="text-center">
                 <p className="text-purple-300 text-sm mb-2">{t('game.opponent')}</p>
                 <div className={`rounded-xl px-6 py-4 ${
@@ -781,8 +784,8 @@ export default function GamePage() {
                   <p className="text-4xl font-bold text-white">{Number.isInteger(opponentScore) ? opponentScore : opponentScore.toFixed(1)}</p>
                 </div>
               </div>
-            )}
-          </div>
+            </div>
+          )}
           
           {/* Actions */}
           <div className="flex flex-col gap-3">
@@ -833,55 +836,53 @@ export default function GamePage() {
 
       {/* Score Board - Fixed height */}
       <div className="flex justify-center items-center gap-4 px-4 py-2 shrink-0">
-        {/* Local Player Score */}
-        <div className="text-center">
-          <p className="text-purple-300 text-xs mb-1">{t('game.you')}</p>
-          <div className={`backdrop-blur-sm rounded-lg px-4 py-2 transition-all duration-300 ${
-            isMyTurn && !isSoloMode ? 'bg-yellow-400/30 ring-2 ring-yellow-400' : 'bg-white/10'
-          }`}>
-            <p className="text-2xl font-bold text-white">{Number.isInteger(playerScore) ? playerScore : playerScore.toFixed(1)}</p>
-          </div>
-          {isMyTurn && !isSoloMode && <p className="text-yellow-400 text-xs mt-1 font-medium">{t('game.yourTurn')}</p>}
-        </div>
-
-        {/* Timer - Only show in multiplayer mode */}
-        {!isSoloMode && (
-          <div className="text-center">
-            <div className={`rounded-full w-16 h-16 flex items-center justify-center border-4 transition-all duration-300 ${
-              timeRemaining <= 2 ? 'border-red-400 bg-red-400/20' : 
-              isMyTurn ? 'border-yellow-400 bg-yellow-400/20' : 'border-purple-400 bg-purple-400/20'
-            }`}>
-              <p className={`text-xl font-bold ${
-                timeRemaining <= 2 ? 'text-red-400' : 
-                isMyTurn ? 'text-yellow-400' : 'text-purple-400'
-              }`}>
-                {timeRemaining.toFixed(1)}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Opponent Score - Only show in multiplayer mode */}
-        {!isSoloMode && (
-          <div className="text-center">
-            <p className="text-purple-300 text-xs mb-1">{t('game.opponent')}</p>
-            <div className={`backdrop-blur-sm rounded-lg px-4 py-2 transition-all duration-300 ${
-              !isMyTurn && game ? 'bg-purple-400/30 ring-2 ring-purple-400' : 'bg-white/10'
-            }`}>
-              <p className="text-2xl font-bold text-white">{Number.isInteger(opponentScore) ? opponentScore : opponentScore.toFixed(1)}</p>
-            </div>
-            {!isMyTurn && game && <p className="text-purple-400 text-xs mt-1 font-medium">{t('game.theirTurn')}</p>}
-          </div>
-        )}
-        
-        {/* Solo mode indicator */}
-        {isSoloMode && (
+        {/* Solo mode: just show practice indicator, no scores */}
+        {isSoloMode ? (
           <div className="text-center">
             <p className="text-purple-300 text-xs mb-1">{t('singlePlayer.practice')}</p>
-            <div className="backdrop-blur-sm rounded-lg px-4 py-2 bg-white/10">
-              <p className="text-sm text-purple-200">🎯</p>
+            <div className="backdrop-blur-sm rounded-lg px-6 py-2 bg-white/10">
+              <p className="text-xl text-purple-200">🎯 {t('singlePlayer.practice')}</p>
             </div>
           </div>
+        ) : (
+          <>
+            {/* Local Player Score */}
+            <div className="text-center">
+              <p className="text-purple-300 text-xs mb-1">{t('game.you')}</p>
+              <div className={`backdrop-blur-sm rounded-lg px-4 py-2 transition-all duration-300 ${
+                isMyTurn ? 'bg-yellow-400/30 ring-2 ring-yellow-400' : 'bg-white/10'
+              }`}>
+                <p className="text-2xl font-bold text-white">{Number.isInteger(playerScore) ? playerScore : playerScore.toFixed(1)}</p>
+              </div>
+              {isMyTurn && <p className="text-yellow-400 text-xs mt-1 font-medium">{t('game.yourTurn')}</p>}
+            </div>
+
+            {/* Timer */}
+            <div className="text-center">
+              <div className={`rounded-full w-16 h-16 flex items-center justify-center border-4 transition-all duration-300 ${
+                timeRemaining <= 2 ? 'border-red-400 bg-red-400/20' : 
+                isMyTurn ? 'border-yellow-400 bg-yellow-400/20' : 'border-purple-400 bg-purple-400/20'
+              }`}>
+                <p className={`text-xl font-bold ${
+                  timeRemaining <= 2 ? 'text-red-400' : 
+                  isMyTurn ? 'text-yellow-400' : 'text-purple-400'
+                }`}>
+                  {timeRemaining.toFixed(1)}
+                </p>
+              </div>
+            </div>
+
+            {/* Opponent Score */}
+            <div className="text-center">
+              <p className="text-purple-300 text-xs mb-1">{t('game.opponent')}</p>
+              <div className={`backdrop-blur-sm rounded-lg px-4 py-2 transition-all duration-300 ${
+                !isMyTurn && game ? 'bg-purple-400/30 ring-2 ring-purple-400' : 'bg-white/10'
+              }`}>
+                <p className="text-2xl font-bold text-white">{Number.isInteger(opponentScore) ? opponentScore : opponentScore.toFixed(1)}</p>
+              </div>
+              {!isMyTurn && game && <p className="text-purple-400 text-xs mt-1 font-medium">{t('game.theirTurn')}</p>}
+            </div>
+          </>
         )}
       </div>
 
@@ -943,11 +944,11 @@ export default function GamePage() {
                   onClick={handleHint}
                   disabled={
                     hintsUsedCount >= 3 || 
-                    (game ? localPlayerScore : localScore) < 0.5 ||
-                    (game !== null && !isMyTurn)
+                    (!isSoloMode && localPlayerScore < 0.5) ||
+                    (!isSoloMode && !isMyTurn)
                   }
                   className={`w-14 h-14 rounded-full flex flex-col items-center justify-center transition-all duration-200 ${
-                    hintsUsedCount >= 3 || (game ? localPlayerScore : localScore) < 0.5 || (game !== null && !isMyTurn)
+                    hintsUsedCount >= 3 || (!isSoloMode && localPlayerScore < 0.5) || (!isSoloMode && !isMyTurn)
                       ? 'bg-white/10 text-white/30 cursor-not-allowed'
                       : 'bg-yellow-400/20 hover:bg-yellow-400/40 text-yellow-400 hover:scale-110 active:scale-95'
                   }`}
@@ -956,7 +957,8 @@ export default function GamePage() {
                   <span className="text-xl">💡</span>
                   <span className="text-xs font-bold">{3 - hintsUsedCount}</span>
                 </button>
-                <span className="text-xs text-purple-300 mt-1">{t('game.hintCost')}</span>
+                {/* Only show cost in multiplayer mode */}
+                {!isSoloMode && <span className="text-xs text-purple-300 mt-1">{t('game.hintCost')}</span>}
               </div>
 
               {/* Letter Wheel - Center */}

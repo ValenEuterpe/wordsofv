@@ -57,6 +57,9 @@ export function useGameState(
   const generatedLanguageRef = useRef<SupportedLanguage | null>(null);
   // Use a ref to track if puzzle was already generated (avoids stale closure issues)
   const puzzleGeneratedRef = useRef<boolean>(false);
+  
+  // Explicitly detect solo mode by gameId (not by Firebase game existence)
+  const isSoloGameId = gameId === 'solo';
 
   useEffect(() => {
     if (!gameId) {
@@ -65,13 +68,37 @@ export function useGameState(
       return;
     }
 
-    setLoadingState('loading');
-    setError(null);
-    
-    // Reset puzzle generated flag when gameId or language changes
+    // Reset puzzle generated flag when language changes
     if (generatedLanguageRef.current !== language) {
       puzzleGeneratedRef.current = false;
     }
+    
+    // Solo mode: generate puzzle locally, don't connect to Firebase
+    if (isSoloGameId) {
+      // Only set loading if we need to generate a new puzzle
+      if (!puzzleGeneratedRef.current || generatedLanguageRef.current !== language) {
+        setLoadingState('loading');
+        try {
+          const newPuzzle = generatePuzzle(language);
+          setSoloPuzzle(newPuzzle);
+          generatedLanguageRef.current = language;
+          puzzleGeneratedRef.current = true;
+        } catch (err) {
+          console.error('Failed to generate puzzle:', err);
+          setLoadingState('error');
+          setError('Failed to generate puzzle');
+          return;
+        }
+      }
+      setLoadingState('ready');
+      setGame(null);
+      setError(null);
+      return; // Don't subscribe to Firebase for solo mode
+    }
+    
+    // Multiplayer mode: set loading before Firebase subscription
+    setLoadingState('loading');
+    setError(null);
 
     const ref = gameRef(gameId);
 
@@ -79,7 +106,7 @@ export function useGameState(
       ref,
       (snapshot) => {
         if (!snapshot.exists()) {
-          // No game in Firebase - generate a puzzle for solo/offline play
+          // No game in Firebase - generate a puzzle for offline play
           // Only regenerate if language changed or no puzzle exists yet
           // Use ref to avoid stale closure issues
           if (!puzzleGeneratedRef.current || generatedLanguageRef.current !== language) {
@@ -116,7 +143,7 @@ export function useGameState(
     return () => {
       off(ref);
     };
-  }, [gameId, language]);
+  }, [gameId, language, isSoloGameId]);
 
   // Derive player information
   const { localPlayer, opponent, isPlayer1 } = useMemo(() => {
@@ -155,8 +182,9 @@ export function useGameState(
 
   const turn = game?.turn ?? null;
   
-  // Solo mode is when there's no Firebase game (game is null)
-  const isSoloMode = game === null && loadingState === 'ready';
+  // Solo mode is explicitly when gameId is 'solo' (not just when game is null)
+  // This ensures solo mode works correctly even if /games/solo exists in Firebase
+  const isSoloMode = gameId === 'solo' && loadingState === 'ready';
 
   return {
     loadingState,

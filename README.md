@@ -18,15 +18,15 @@ A real-time 1v1 multiplayer word puzzle game inspired by Words of Wonders. Playe
 - Bonus word validation supports 2-letter words
 
 ### 🎯 Game Modes
-- **Multiplayer**: Real-time 1v1 battles with 7-second turns
-- **Single Player**: Practice mode without timer or opponent
+- **Multiplayer**: Real-time 1v1 battles with 7-second turns, full scoring system
+- **Single Player**: Practice mode at `/game/solo` - no scoring, 3 free hints, no timer
 
 ### 🎮 Gameplay
 - Swipe-based letter wheel for word input
 - Crossword grid with intersecting words
-- **+1 point** for puzzle words
-- **+0.5 bonus points** for valid dictionary words not in the puzzle
-- Score tracking with decimal support
+- **Multiplayer scoring**: +1 point for puzzle words, +0.5 bonus points for dictionary words, -0.5 for hints, -1 for timeout
+- **Hint system**: 💡 reveals random cell (costs 0.5 points in multiplayer, free in solo mode)
+- **Live opponent preview**: See opponent's swipe path in real-time
 
 ### 🔒 Privacy First
 - No authentication required
@@ -84,7 +84,11 @@ firebase deploy --only database
 ## Testing
 
 ### Single Player Mode
-Visit `http://localhost:5173/game/solo` to test puzzle generation and gameplay without an opponent.
+Visit `http://localhost:5173/game/solo` for practice mode:
+- No scoring (purely for practice)
+- 3 free hints
+- No timer display
+- Great for testing puzzle generation
 
 ### Multiplayer Mode
 1. Open two browser tabs
@@ -259,10 +263,11 @@ Players are matched only with others playing in the same language. Queue structu
 ### Client-Side Puzzle Generation
 Due to Firebase Spark plan limitations, puzzles are generated on the client side. The `functions/` folder contains ready-to-deploy Cloud Functions for when upgrading to Blaze plan.
 
-### Bonus Word System
-- Puzzle words: 4+ letters, +1 point
-- Bonus words: 2+ letters, valid dictionary word, +0.5 points (shared tracking - can only be claimed once)
-- Prevents duplicate bonus claims per game session
+### Bonus Word System (Multiplayer)
+- Puzzle words: 3+ letters, +1 point
+- Bonus words: 2+ letters, valid dictionary word, +0.5 points
+- Shared tracking - bonus word can only be claimed once per game
+- Re-typing already-solved puzzle words shows error (no bonus)
 
 ## Known Issues
 
