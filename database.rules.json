@@ -5,7 +5,7 @@
         ".read": true,
         "$playerId": {
           ".write": true,
-          ".validate": "newData.hasChildren(['tempId', 'joinedAt']) || !newData.exists()"
+          ".validate": "(newData.hasChildren(['tempId', 'joinedAt']) && newData.child('tempId').val() === $playerId && newData.child('joinedAt').isNumber()) || !newData.exists()"
         }
       }
     },
@@ -13,7 +13,7 @@
       ".read": true,
       "$gameId": {
         ".write": true,
-        ".validate": "newData.hasChildren(['gameId', 'status', 'players']) || !newData.exists()"
+        ".validate": "(newData.hasChildren(['gameId', 'status', 'players']) && newData.child('gameId').val() === $gameId) || !newData.exists()"
       }
     }
   }
